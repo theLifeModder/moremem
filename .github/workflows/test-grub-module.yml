@@ -1,5 +1,5 @@
 name: Test Moremem module in QEMU
-on:
+"on":
   workflow_dispatch:
   push:
     paths:
