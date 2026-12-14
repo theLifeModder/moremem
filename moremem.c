@@ -79,7 +79,7 @@ static grub_err_t claim (struct pocket p)
     return grub_error (GRUB_ERR_OUT_OF_RANGE, "unsupported pocket range");
   base = grub_efi_allocate_pages_real (p.start, p.pages, GRUB_EFI_ALLOCATE_ADDRESS, GRUB_EFI_LOADER_DATA);
   if (!base) return grub_error (GRUB_ERR_OUT_OF_MEMORY, "EFI rejected pocket allocation");
-  grub_mm_init_region (base, (grub_size_t) (p.pages * PAGE));
+  grub_mm_add_region (base, (grub_size_t) (p.pages * PAGE));
   return GRUB_ERR_NONE;
 }
 static grub_err_t avail (grub_command_t cmd __attribute__((unused)), int argc, char **argv __attribute__((unused)))
