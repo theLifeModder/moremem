@@ -32,7 +32,7 @@ static void *find_symbol(const char *name)
   /* We need to find GRUB's ELF header - scan backwards from module */
   void *base = 0;
   /* Try to find ELF header by scanning memory */
-  grub_uint64_t addr = (grub_uint64_t)(grub_uintptr_t)mod;
+  grub_uint64_t addr = (grub_uint64_t)(grub_uint64_t)mod;
   /* Align down to page boundary and scan */
   addr &= ~(grub_uint64_t)0xFFF;
   for (grub_uint64_t i = 0; i < 0x1000000; i += 4096)
@@ -92,7 +92,7 @@ static void *find_symbol(const char *name)
     const char *sym_name = symstrtab + symtab[i].st_name;
     if (grub_strcmp(sym_name, name) == 0)
     {
-      return (void *)(grub_uintptr_t)symtab[i].st_value;
+      return (void *)(grub_uint64_t)symtab[i].st_value;
     }
   }
 
