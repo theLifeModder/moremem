@@ -1,0 +1,5 @@
+module = {
+  name = moremem;
+  common = commands/moremem.c;
+  enable = x86_64_efi;
+};

@@ -1,0 +1,42 @@
+name: Continuous tests
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential bison flex gettext autoconf automake autopoint pkg-config libdevmapper-dev libfreetype6-dev liblzma-dev python3 zip texinfo
+      - name: Run tests and build
+        run: bash scripts/test.sh 2>&1 | tee test-results.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results.log
+      - name: Report results
+        if: always()
+        run: |
+          echo 'Test results: ${{ job.status }}' >> "$GITHUB_STEP_SUMMARY"
+          if test -f test-results.log; then
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -100 test-results.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Email results (optional SMTP configuration)
+        if: always() && github.event_name != 'pull_request'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          REPORT_TO: ${{ secrets.REPORT_TO }}
+          RESULT: ${{ job.status }}
+        run: python3 scripts/email-results.py
