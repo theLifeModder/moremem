@@ -12,7 +12,7 @@ jobs:
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential bison flex gettext autoconf automake autopoint pkg-config libdevmapper-dev libfreetype6-dev liblzma-dev python3 zip texinfo
       - name: Run tests and build
-        run: bash scripts/test.sh 2>&1 | tee test-results.log
+        run: bash scripts/test-and-build.sh 2>&1 | tee test-results.log
         shell: bash
       - run: test "$(cat VERSION)" = 0.1.0
       - name: Publish developer release
