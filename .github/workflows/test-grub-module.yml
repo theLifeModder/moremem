@@ -1,0 +1,93 @@
+name: Test Moremem module in QEMU
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'moremem.c'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf grub-common grub-pc-bin grub-efi-amd64-bin
+
+      - name: Build Moremem module
+        run: bash scripts/test-and-build.sh
+
+      - name: Create test disk image
+        run: |
+          # Create a FAT32 disk image for QEMU
+          dd if=/dev/zero of=/tmp/test.img bs=1M count=64
+          mkfs.vfat /tmp/test.img
+
+          # Mount and set up GRUB
+          mkdir -p /tmp/mnt
+          sudo mount -o loop /tmp/test.img /tmp/mnt
+          sudo mkdir -p /tmp/mnt/EFI/BOOT
+          sudo mkdir -p /tmp/mnt/boot/grub
+
+          # Copy GRUB EFI
+          sudo cp /usr/lib/grub/x86_64-efi/monolithic/grubx64.efi /tmp/mnt/EFI/BOOT/BOOTX64.EFI 2>/dev/null || \
+          sudo grub-mkimage -O x86_64-efi -o /tmp/mnt/EFI/BOOT/BOOTX64.EFI \
+            --prefix=/boot/grub \
+            all_video boot chain configfile echo fat gfxterm gfxmenu \
+            help ls normal ntfs part_gpt part_msdos search tar test \
+            linux efi_gop efi_uga
+
+          # Copy module
+          sudo cp dist/moremem.mod /tmp/mnt/boot/grub/
+
+          # Create GRUB config that runs tests
+          cat > /tmp/grub.cfg << 'GRUBCFG'
+set timeout=3
+set default=0
+
+menuentry "Test Moremem" {
+    insmod moremem
+    echo "=== avail ==="
+    avail
+    echo "=== lspockets ==="
+    lspockets
+    echo "=== allocavail ==="
+    allocavail
+    echo "=== avail after alloc ==="
+    avail
+    echo "=== TEST COMPLETE ==="
+}
+GRUBCFG
+          sudo cp /tmp/grub.cfg /tmp/mnt/boot/grub/grub.cfg
+
+          sudo umount /tmp/mnt
+
+      - name: Run QEMU test
+        run: |
+          timeout 120 qemu-system-x86_64 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \
+            -drive if=pflash,format=raw,file=/usr/share/OVMF/OVMF_VARS.fd \
+            -drive file=/tmp/test.img,format=raw \
+            -serial file:/tmp/serial.log \
+            -display none \
+            -m 256 || true
+
+          echo "=== SERIAL OUTPUT ==="
+          cat /tmp/serial.log
+
+      - name: Check test results
+        run: |
+          if grep -q "TEST COMPLETE" /tmp/serial.log; then
+            echo "PASS: Module loaded and commands executed"
+          else
+            echo "FAIL: Module did not complete"
+            exit 1
+          fi
+          if grep -q "Warning: could not resolve grub_mm_init_region" /tmp/serial.log; then
+            echo "WARNING: grub_mm_init_region not found at runtime"
+          else
+            echo "OK: grub_mm_init_region resolved successfully"
+          fi
