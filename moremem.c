@@ -113,7 +113,7 @@ static grub_err_t lspockets (grub_command_t cmd __attribute__((unused)), int arg
 }
 static grub_err_t allocpocket (grub_command_t cmd __attribute__((unused)), int argc, char **argv)
 {
-  unsigned long id; char *end; unsigned i; struct pocket p;
+  unsigned long id; const char *end; unsigned i; struct pocket p;
   if (argc != 1) return grub_error (GRUB_ERR_BAD_ARGUMENT, "usage: allocpocket ID");
   id = grub_strtoul (argv[0], &end, 10);
   if (grub_errno) return grub_errno;
