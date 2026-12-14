@@ -1,0 +1,26 @@
+name: Build custom GRUB with large heap
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y grub-common grub-pc-bin grub-efi-amd64-bin
+      - name: Build custom GRUB EFI with 256MB heap
+        run: |
+          mkdir -p /tmp/grub-build
+          grub-mkimage --heap=256M -O x86_64-efi -o /tmp/grub-build/grubx64.efi \
+            --prefix=/boot/grub \
+            all_video boot chain configfile echo fat gfxterm gfxmenu \
+            help ls normal ntfs part_gpt part_msdos search tar test \
+            linux efi_gop efi_uga http
+          echo "Built grubx64.efi"
+          ls -lh /tmp/grub-build/grubx64.efi
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: custom-grub-256mb-heap
+          path: /tmp/grub-build/grubx64.efi
